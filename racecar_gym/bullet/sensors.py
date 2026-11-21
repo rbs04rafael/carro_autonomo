@@ -112,7 +112,7 @@ class Lidar(BulletSensor[NDArray[(Any,), np.float]]):
                               shape=(self._rays,))
 
     def observe(self) -> NDArray[(Any,), np.float]:
-        results = p.rayTestBatch(self._from, self._to, 0,
+        results = p.rayTestBatch(self._from, self._to, 1,
             parentObjectUniqueId=self.body_id,
             parentLinkIndex=self.joint_index)
         hit_fractions = np.array(results, dtype=object)[:, 2].astype(dtype=float)

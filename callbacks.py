@@ -1,5 +1,6 @@
 from stable_baselines3.common.callbacks import BaseCallback
 import yaml
+import numpy as np
 
 class CustomCallback(BaseCallback):
     def __init__(self, verbose: int = 0):
@@ -16,60 +17,58 @@ class CustomCallback(BaseCallback):
         self.termino_tempo : int = 0
         self.termino_sucesso : int = 0
         
-        self.volta_anterior : int = 1
-        self.tempo_inicio_volta : float = 0.0
-
+    def _on_training_start(self) -> None:
+        self.volta_anterior = np.ones(self.training_env.num_envs,dtype=np.int32)
+        self.tempo_inicio_volta = np.zeros(self.training_env.num_envs,dtype=np.float32)
+        
     def _on_step(self) -> bool:
-        infos =  self.locals["infos"][0]
+        for i in range(self.training_env.num_envs):
+            info = self.locals["infos"][i]
+            #print(self.locals["infos"][0].keys())
         
-        #print(self.locals["infos"][0].keys())
-        
-        #acompanhamento do tempo médio de cada volta
-        if infos.get("lap") > self.volta_anterior:
-            tempo_volta  = infos.get("time") - self.tempo_inicio_volta
+            #acompanhamento do tempo médio de cada volta
+            if info.get("lap") > self.volta_anterior[i]:
+                tempo_volta  = info.get("time") - self.tempo_inicio_volta[i]
             
-            self.logger.record_mean("custom/tempo_da_volta", tempo_volta)
+                self.logger.record_mean("custom/tempo_da_volta", tempo_volta)
             
-            #essas variáveis são zeradas quando o ep acaba
-            self.volta_anterior = infos.get("lap")
-            self.tempo_inicio_volta = infos.get("time")
+                #essas variáveis são zeradas quando o ep acaba
+                self.volta_anterior[i] = info.get("lap")
+                self.tempo_inicio_volta[i] = info.get("time")
             
-        #acompanhamento da contramão
-        self.logger.record_mean("custom/taxa_contra_mao", infos.get("wrong_way"))
+            #acompanhamento da contramão
+            self.logger.record_mean("custom/taxa_contra_mao", info.get("wrong_way"))
+
+            if self.locals["dones"][i]:
+                #acompanhamento do progresso por episódio e por rollout usando média
+                progresso = info.get("progress")
             
-        
-        if self.locals["dones"][0]:
-            #acompanhamento do progresso por episódio e por rollout usando média
-            progresso = infos.get("progress")
-            
-            if progresso is not None:
-                self.logger.record_mean("custom/progresso_medio_ep", progresso)
+                if progresso is not None:
+                    self.logger.record_mean("custom/progresso_medio_ep", progresso)
                 
-            colisao = infos.get("wall_collision")
-            tempo = infos.get("time")
+                colisao = info.get("wall_collision")
+                tempo = info.get("time")
             
-            #acompanhamento do motivo de termino por rollout
-            if colisao:
-                self.termino_colisao += 1
-            elif tempo > self.time_limit:
-                self.termino_tempo += 1
-            else:
-                self.termino_sucesso += 1
+                #acompanhamento do motivo de termino por rollout
+                if colisao:
+                    self.termino_colisao += 1
+                elif tempo > self.time_limit:
+                    self.termino_tempo += 1
+                else:
+                    self.termino_sucesso += 1
             
-            #continuação do acompanhamento do tempo de cada volta
-            self.volta_anterior = 1
-            self.tempo_inicio_volta = 0.0
+                #continuação do acompanhamento do tempo de cada volta
+                self.volta_anterior[i] = 1
+                self.tempo_inicio_volta[i] = 0.0
             
-            recompensa_total_ep = infos["episode"]["r"]
+                recompensa_total_ep = info["episode"]["r"]
             
-            self.logger.record_mean("custom/recompensa_por_segundo", (recompensa_total_ep / tempo))
+                self.logger.record_mean("custom/recompensa_por_segundo", (recompensa_total_ep / tempo))
         
-        #acompanhamento da recompensa média por rollout usando média
-        recompensa = self.locals["rewards"][0]
-        
-        
-        if recompensa is not None:
-            self.logger.record_mean("custom/recompensa_media_rollout", recompensa)
+            #acompanhamento da recompensa média por rollout usando média
+            recompensa = self.locals["rewards"][i]
+            if recompensa is not None:
+                self.logger.record_mean("custom/recompensa_media_rollout", recompensa)
         
         return True
 

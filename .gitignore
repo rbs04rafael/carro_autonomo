@@ -132,3 +132,6 @@ dmypy.json
 key.txt
 
 ppo_Racecar_multiinput.zip
+
+wandb/
+logs_tensorboard/

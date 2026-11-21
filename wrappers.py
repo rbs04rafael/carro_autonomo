@@ -14,6 +14,7 @@ class TradutorDeAcao(gym.ActionWrapper):
         self.action_space = spaces.Box(low=-1.0, high=1.0, shape=(2,), dtype=np.float32)
     
     def action(self, act):
+        act[0] = np.clip(act[0], -0.5, 0.2)    
         acao_traduzida = {
             'speed': np.array([act[0]],dtype=np.float32),
             'steering': np.array([act[1]], dtype=np.float32)
@@ -22,17 +23,30 @@ class TradutorDeAcao(gym.ActionWrapper):
         return acao_traduzida
 
 #necessário devido ao pyTorch lidar apenas com vetores e o "time", no ambiente, é apenas um escalar
+#também é usado para reduzir o tamanho do lidar, assim a rede não fica tão sobrecarregada, visto que 
+#o lidar padrão tem 1080 feixes e a rede possui 64 neorônios
 class TradutorDeObservacao(gym.ObservationWrapper):
-    def __init__(self, env):
+    def __init__(self, env, n_setores : int = 108):
         super().__init__(env)
-
-        novo_espaco = copy.deepcopy(env.observation_space.spaces)
-        novo_espaco["time"] = spaces.Box(low=0.0, high=np.inf, shape=(1,), dtype=np.float32)
-
-        self.observation_space = spaces.Dict(novo_espaco)
-    
-    def observation(self, obs):
-        time_vetor = np.array([obs["time"]], dtype=np.float32)
-        obs["time"] = time_vetor
+        self.n_setores = n_setores
+        lidar_space = env.observation_space.spaces["lidar"]
         
-        return obs
+        self.observation_space = spaces.Dict(
+            {
+            "lidar": spaces.Box(
+                low=lidar_space.low[:n_setores],
+                high=lidar_space.high[:n_setores],
+                shape=(n_setores,),
+                dtype=np.float32
+            ),
+            "velocity": copy.deepcopy(env.observation_space.spaces["velocity"])
+            }
+            )
+
+    def observation(self, obs):
+        lidar_reduzido = obs["lidar"].reshape(self.n_setores, -1).min(axis=1)
+        
+        return {
+            "lidar": lidar_reduzido.astype(np.float32),
+            "velocity": obs["velocity"]
+        }
