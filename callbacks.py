@@ -15,16 +15,22 @@ class CustomCallback(BaseCallback):
         
         self.termino_colisao : int = 0
         self.termino_tempo : int = 0
+        self.termino_parado : int = 0
         self.termino_sucesso : int = 0
         
     def _on_training_start(self) -> None:
         self.volta_anterior = np.ones(self.training_env.num_envs,dtype=np.int32)
         self.tempo_inicio_volta = np.zeros(self.training_env.num_envs,dtype=np.float32)
+        self.posicao_inicial = [None] * self.training_env.num_envs
         
     def _on_step(self) -> bool:
         for i in range(self.training_env.num_envs):
             info = self.locals["infos"][i]
             #print(self.locals["infos"][0].keys())
+
+            #Se o episódio iniciou agora, salva o progresso inicial
+            if self.posicao_inicial[i] is None:
+                self.posicao_inicial[i] = info.get("progress") + info.get("lap")
         
             #acompanhamento do tempo médio de cada volta
             if info.get("lap") > self.volta_anterior[i]:
@@ -41,11 +47,12 @@ class CustomCallback(BaseCallback):
 
             if self.locals["dones"][i]:
                 #acompanhamento do progresso por episódio e por rollout usando média
-                progresso = info.get("progress")
-            
+                progresso = info.get("progress") + info.get("lap") - self.posicao_inicial[i]
+                self.posicao_inicial[i] = None
+
                 if progresso is not None:
                     self.logger.record_mean("custom/progresso_medio_ep", progresso)
-                
+
                 colisao = info.get("wall_collision")
                 tempo = info.get("time")
             
@@ -54,6 +61,8 @@ class CustomCallback(BaseCallback):
                     self.termino_colisao += 1
                 elif tempo > self.time_limit:
                     self.termino_tempo += 1
+                elif info.get("parado"):
+                    self.termino_parado += 1
                 else:
                     self.termino_sucesso += 1
             
@@ -76,14 +85,17 @@ class CustomCallback(BaseCallback):
         self.logger.record("custom/termino_por_colisao", self.termino_colisao)
         self.logger.record("custom/termino_por_tempo", self.termino_tempo)
         self.logger.record("custom/termino_por_sucesso", self.termino_sucesso)
+        self.logger.record("custom/termino_por_parado", self.termino_parado)
         
-        total_de_eps = self.termino_tempo + self.termino_colisao + self.termino_sucesso
+        total_de_eps = self.termino_tempo + self.termino_colisao + self.termino_sucesso + self.termino_parado
        
         if total_de_eps > 0: 
             self.logger.record("custom/%_de_colisao", (self.termino_colisao / total_de_eps) )
             self.logger.record("custom/%_de_tempo_limite", (self.termino_tempo / total_de_eps))
             self.logger.record("custom/%_de_sucesso", (self.termino_sucesso / total_de_eps))
+            self.logger.record("custom/%_de_parado", (self.termino_parado / total_de_eps))
         
         self.termino_colisao = 0
         self.termino_tempo = 0
         self.termino_sucesso = 0
+        self.termino_parado = 0

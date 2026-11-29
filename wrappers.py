@@ -13,8 +13,7 @@ class TradutorDeAcao(gym.ActionWrapper):
 
         self.action_space = spaces.Box(low=-1.0, high=1.0, shape=(2,), dtype=np.float32)
     
-    def action(self, act):
-        act[0] = np.clip(act[0], -0.5, 0.2)    
+    def action(self, act):  
         acao_traduzida = {
             'speed': np.array([act[0]],dtype=np.float32),
             'steering': np.array([act[1]], dtype=np.float32)
@@ -39,7 +38,7 @@ class TradutorDeObservacao(gym.ObservationWrapper):
                 shape=(n_setores,),
                 dtype=np.float32
             ),
-            "velocity": copy.deepcopy(env.observation_space.spaces["velocity"])
+            "velocity": copy.deepcopy(env.observation_space.spaces["velocity"]),
             }
             )
 
@@ -50,3 +49,31 @@ class TradutorDeObservacao(gym.ObservationWrapper):
             "lidar": lidar_reduzido.astype(np.float32),
             "velocity": obs["velocity"]
         }
+
+class ModificadorDeRecompensa(gym.Wrapper):
+    def __init__(self, env, rec_vel : float = -0.15, limite_steps_lentos : int = 50):
+        super().__init__(env)
+        self.rec_vel = rec_vel
+        self.steps_lentos : int = 0
+        self.limite_steps_lentos = limite_steps_lentos
+
+    def step(self, action):
+        obs, reward, terminated, truncated, info = self.env.step(action)
+
+        if info["time"] > 1.0 and info["velocity"][0] < 0.5:
+            reward += self.rec_vel
+            self.steps_lentos += 1
+        else:
+            self.steps_lentos = 0
+
+        if not terminated and self.steps_lentos >= self.limite_steps_lentos:
+            reward -= 10
+            terminated = True 
+            info["parado"] = True
+
+        return obs, reward, terminated, truncated, info
+
+    def reset(self, **kwargs):
+        self.steps_lentos = 0
+        return self.env.reset(**kwargs)
+
