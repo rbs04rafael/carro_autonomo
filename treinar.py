@@ -1,5 +1,5 @@
 
-from wrappers import TradutorDeAcao, TradutorDeObservacao
+from wrappers import TradutorDeAcao, TradutorDeObservacao, LimitadorParado
 import racecar_gym.envs.gym_api 
 import gymnasium as gym
 
@@ -14,6 +14,7 @@ def criar_ambiente():
     )
     
     #envolvendo os ambientes
+    env = LimitadorParado(env)
     env = TradutorDeAcao(env)
     env = TradutorDeObservacao(env)
 
@@ -31,7 +32,7 @@ if __name__ == "__main__":
     run = wandb.init(
         entity=TEAM_ENTITY,
         project=PROJECT,
-        name = "lidar_108_coli_m20_s_time_act_mod_s_fram_rew_rollout2048_vel_max",
+        name = "lidar_108_coli_m20_s_time_act_mod_s_fram_rew_rollout2048_vel_max_LimiteParado",
         sync_tensorboard=True,
         config={
             "policy_type": "MultiInputPolicy",

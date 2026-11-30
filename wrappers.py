@@ -50,3 +50,27 @@ class TradutorDeObservacao(gym.ObservationWrapper):
             "lidar": lidar_reduzido.astype(np.float32),
             "velocity": obs["velocity"]
         }
+
+class LimitadorParado(gym.Wrapper):
+    def __init__(self, env):
+        super().__init__(env)
+        self.step_lento = 0
+
+    def step(self, action):
+        observation, reward, terminated, truncated, info = self.env.step(action)
+
+        if info["time"] >= 1.0 and info["velocity"][0] <= 0.2:
+            self.step_lento += 1
+        else:
+            self.step_lento = 0
+
+        if not terminated and self.step_lento >= 200:
+            reward -= 20
+            info["parado"] = True
+            terminated = True
+
+        return observation, reward, terminated, truncated, info
+    
+    def reset(self, **kwargs):
+        self.step_lento = 0
+        return self.env.reset(**kwargs)
