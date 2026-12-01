@@ -32,7 +32,7 @@ if __name__ == "__main__":
     run = wandb.init(
         entity=TEAM_ENTITY,
         project=PROJECT,
-        name = "lidar_108_coli_m20_s_time_act_mod_s_fram_rew_rollout2048_vel_max_LimiteParado",
+        name = "PPO_Sensores_Lidar_Velocity_Pose",
         sync_tensorboard=True,
         config={
             "policy_type": "MultiInputPolicy",
