@@ -32,7 +32,7 @@ if __name__ == "__main__":
     run = wandb.init(
         entity=TEAM_ENTITY,
         project=PROJECT,
-        name = "TRPO_Sensores_Lidar_Velocity_Pose_Acceleration",
+        name = "TRPO_Sensores_Lidar_Velocity",
         sync_tensorboard=True,
         config={
             "policy_type": "MultiInputPolicy",
