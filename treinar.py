@@ -21,7 +21,7 @@ def criar_ambiente():
     return env
 
 if __name__ == "__main__":
-    from stable_baselines3 import A2C
+    from sb3_contrib import TRPO
     from callbacks import CustomCallback
     from stable_baselines3.common.vec_env import SubprocVecEnv
     from stable_baselines3.common.env_util import make_vec_env
@@ -32,7 +32,7 @@ if __name__ == "__main__":
     run = wandb.init(
         entity=TEAM_ENTITY,
         project=PROJECT,
-        name = "a2c_Sensores_Lidar_Velocity_Acceleration",
+        name = "TRPO_Sensores_Lidar_Velocity_Pose_Acceleration",
         sync_tensorboard=True,
         config={
             "policy_type": "MultiInputPolicy",
@@ -47,10 +47,10 @@ if __name__ == "__main__":
     #treinando o modelo
     policy_kwargs = dict(net_arch=[128,128])
      
-    model = A2C("MultiInputPolicy", env=vec_env, policy_kwargs=policy_kwargs, verbose=1, tensorboard_log =f"./logs_tensorboard/{run.id}")
+    model = TRPO("MultiInputPolicy", env=vec_env, policy_kwargs=policy_kwargs, verbose=1, tensorboard_log =f"./logs_tensorboard/{run.id}")
     callback = CustomCallback()
     model.learn(total_timesteps=TOTAL_TIMESTEPS, progress_bar=True, callback=callback)
-    model.save("a2c_racecar_multiinput")
+    model.save("trpo_racecar_multiinput")
 
     run.finish()
     vec_env.close()
