@@ -50,30 +50,26 @@ class TradutorDeObservacao(gym.ObservationWrapper):
             "velocity": obs["velocity"]
         }
 
-class ModificadorDeRecompensa(gym.Wrapper):
-    def __init__(self, env, rec_vel : float = -0.15, limite_steps_lentos : int = 50):
+class LimitadorParado(gym.Wrapper):
+    def __init__(self, env):
         super().__init__(env)
-        self.rec_vel = rec_vel
-        self.steps_lentos : int = 0
-        self.limite_steps_lentos = limite_steps_lentos
+        self.step_lento = 0
 
     def step(self, action):
-        obs, reward, terminated, truncated, info = self.env.step(action)
+        observation, reward, terminated, truncated, info = self.env.step(action)
 
-        if info["time"] > 1.0 and info["velocity"][0] < 0.5:
-            reward += self.rec_vel
-            self.steps_lentos += 1
+        if info["time"] >= 1.0 and info["velocity"][0] <= 0.2:
+            self.step_lento += 1
         else:
-            self.steps_lentos = 0
+            self.step_lento = 0
 
-        if not terminated and self.steps_lentos >= self.limite_steps_lentos:
-            reward -= 10
-            terminated = True 
+        if not terminated and self.step_lento >= 200:
+            reward -= 20
             info["parado"] = True
+            terminated = True
 
-        return obs, reward, terminated, truncated, info
-
+        return observation, reward, terminated, truncated, info
+    
     def reset(self, **kwargs):
-        self.steps_lentos = 0
+        self.step_lento = 0
         return self.env.reset(**kwargs)
-

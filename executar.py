@@ -16,6 +16,6 @@ done = False
 while not done:
     action, _ = model.predict(obs, deterministic=True)
     obs, reward, terminated, trucated, info = env.step(action)
-    #done = terminated or trucated
+    done = terminated or trucated
     
 env.close()

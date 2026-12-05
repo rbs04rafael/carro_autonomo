@@ -4,7 +4,7 @@ agents:
   - id: A
     vehicle:
       name: racecar
-      sensors: [ lidar, velocity ]
+      sensors: [ lidar, velocity, pose ]
       actuators: [speed, steering]
     task:
       task_name: maximize_progress

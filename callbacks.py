@@ -17,6 +17,7 @@ class CustomCallback(BaseCallback):
         self.termino_tempo : int = 0
         self.termino_parado : int = 0
         self.termino_sucesso : int = 0
+        self.termino_parado : int = 0
         
     def _on_training_start(self) -> None:
         self.volta_anterior = np.ones(self.training_env.num_envs,dtype=np.int32)
@@ -36,14 +37,14 @@ class CustomCallback(BaseCallback):
             if info.get("lap") > self.volta_anterior[i]:
                 tempo_volta  = info.get("time") - self.tempo_inicio_volta[i]
             
-                self.logger.record_mean("custom/tempo_da_volta", tempo_volta)
+                self.logger.record_mean("progresso/tempo_da_volta", tempo_volta)
             
                 #essas variáveis são zeradas quando o ep acaba
                 self.volta_anterior[i] = info.get("lap")
                 self.tempo_inicio_volta[i] = info.get("time")
             
             #acompanhamento da contramão
-            self.logger.record_mean("custom/taxa_contra_mao", info.get("wrong_way"))
+            self.logger.record_mean("progresso/taxa_contra_mao", info.get("wrong_way"))
 
             if self.locals["dones"][i]:
                 #acompanhamento do progresso por episódio e por rollout usando média
@@ -51,8 +52,8 @@ class CustomCallback(BaseCallback):
                 self.posicao_inicial[i] = None
 
                 if progresso is not None:
-                    self.logger.record_mean("custom/progresso_medio_ep", progresso)
-
+                    self.logger.record_mean("progresso/progresso_medio_ep", progresso)
+                
                 colisao = info.get("wall_collision")
                 tempo = info.get("time")
             
@@ -72,28 +73,28 @@ class CustomCallback(BaseCallback):
             
                 recompensa_total_ep = info["episode"]["r"]
             
-                self.logger.record_mean("custom/recompensa_por_segundo", (recompensa_total_ep / tempo))
+                self.logger.record_mean("recompensa/recompensa_por_segundo", (recompensa_total_ep / tempo))
         
             #acompanhamento da recompensa média por rollout usando média
             recompensa = self.locals["rewards"][i]
             if recompensa is not None:
-                self.logger.record_mean("custom/recompensa_media_rollout", recompensa)
+                self.logger.record_mean("recompensa/recompensa_media_rollout", recompensa)
         
         return True
 
     def _on_rollout_end(self) -> None:
-        self.logger.record("custom/termino_por_colisao", self.termino_colisao)
-        self.logger.record("custom/termino_por_tempo", self.termino_tempo)
-        self.logger.record("custom/termino_por_sucesso", self.termino_sucesso)
-        self.logger.record("custom/termino_por_parado", self.termino_parado)
+        self.logger.record("termino/termino_por_colisao", self.termino_colisao)
+        self.logger.record("termino/termino_por_tempo", self.termino_tempo)
+        self.logger.record("termino/termino_por_sucesso", self.termino_sucesso)
+        self.logger.record("termino/termino_por_parado", self.termino_parado)
         
         total_de_eps = self.termino_tempo + self.termino_colisao + self.termino_sucesso + self.termino_parado
        
         if total_de_eps > 0: 
-            self.logger.record("custom/%_de_colisao", (self.termino_colisao / total_de_eps) )
-            self.logger.record("custom/%_de_tempo_limite", (self.termino_tempo / total_de_eps))
-            self.logger.record("custom/%_de_sucesso", (self.termino_sucesso / total_de_eps))
-            self.logger.record("custom/%_de_parado", (self.termino_parado / total_de_eps))
+            self.logger.record("termino/%_de_colisao", (self.termino_colisao / total_de_eps) )
+            self.logger.record("termino/%_de_tempo_limite", (self.termino_tempo / total_de_eps))
+            self.logger.record("termino/%_de_sucesso", (self.termino_sucesso / total_de_eps))
+            self.logger.record("termino/%_de_parado", (self.termino_parado / total_de_eps))
         
         self.termino_colisao = 0
         self.termino_tempo = 0

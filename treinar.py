@@ -1,6 +1,5 @@
-from wrappers import TradutorDeAcao, TradutorDeObservacao, ModificadorDeRecompensa
-from racecar_gym.envs.gym_api.wrappers.action_repeat import SingleAgentActionRepeat
-from racecar_gym.envs.gym_api.wrappers.resets import FixedResetMode
+
+from wrappers import TradutorDeAcao, TradutorDeObservacao, LimitadorParado
 import racecar_gym.envs.gym_api 
 import gymnasium as gym
 
@@ -15,16 +14,14 @@ def criar_ambiente(reset_mode : str = "random"):
     )
     
     #envolvendo os ambientes
-    env = SingleAgentActionRepeat(env, steps=4)
-    env = ModificadorDeRecompensa(env)
-    env = FixedResetMode(env, mode=reset_mode)
+    env = LimitadorParado(env)
     env = TradutorDeAcao(env)
     env = TradutorDeObservacao(env)
 
     return env
 
 if __name__ == "__main__":
-    from stable_baselines3 import PPO
+    from sb3_contrib import TRPO
     from callbacks import CustomCallback
     from stable_baselines3.common.vec_env import SubprocVecEnv, VecNormalize, DummyVecEnv
     from stable_baselines3.common.callbacks import EvalCallback
@@ -36,7 +33,7 @@ if __name__ == "__main__":
     run = wandb.init(
         entity=TEAM_ENTITY,
         project=PROJECT,
-        name = "lidar108_coliM10_sTime_FramRewM0.001_rollout2048_SAAR_callbackmod_lidar_velocity_RewParadoM0.15_VecNormalize_tkl0.02_entCoef0.01_ModeRandom_Eval",
+        name = "TRPO_Sensores_Lidar_Velocity_Pose",
         sync_tensorboard=True,
         config={
             "policy_type": "MultiInputPolicy",
@@ -60,17 +57,10 @@ if __name__ == "__main__":
     #treinando o modelo
     policy_kwargs = dict(net_arch=[128,128])
      
-    model = PPO("MultiInputPolicy", env=vec_env, policy_kwargs=policy_kwargs,
-                ent_coef=0.01, target_kl=0.02, verbose=1,
-                tensorboard_log =f"./logs_tensorboard/{run.id}")
+    model = TRPO("MultiInputPolicy", env=vec_env, policy_kwargs=policy_kwargs, verbose=1, tensorboard_log =f"./logs_tensorboard/{run.id}")
     callback = CustomCallback()
-    eval_callback = EvalCallback(
-        eval_env, best_model_save_path="./melhor_modelo/", eval_freq=10000,
-        n_eval_episodes=3, deterministic=True, render=False,
-    )
-    model.learn(total_timesteps=TOTAL_TIMESTEPS, progress_bar=True, callback=[callback, eval_callback])
-    model.save("ppo_racecar_multiinput")
-    vec_env.save("vec_normalize.pkl")
+    model.learn(total_timesteps=TOTAL_TIMESTEPS, progress_bar=True, callback=callback)
+    model.save("trpo_racecar_multiinput")
 
     run.finish()
     vec_env.close()
