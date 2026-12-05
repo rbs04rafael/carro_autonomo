@@ -15,23 +15,17 @@ class CustomCallback(BaseCallback):
         
         self.termino_colisao : int = 0
         self.termino_tempo : int = 0
-        self.termino_parado : int = 0
         self.termino_sucesso : int = 0
         self.termino_parado : int = 0
         
     def _on_training_start(self) -> None:
         self.volta_anterior = np.ones(self.training_env.num_envs,dtype=np.int32)
         self.tempo_inicio_volta = np.zeros(self.training_env.num_envs,dtype=np.float32)
-        self.posicao_inicial = [None] * self.training_env.num_envs
         
     def _on_step(self) -> bool:
         for i in range(self.training_env.num_envs):
             info = self.locals["infos"][i]
             #print(self.locals["infos"][0].keys())
-
-            #Se o episódio iniciou agora, salva o progresso inicial
-            if self.posicao_inicial[i] is None:
-                self.posicao_inicial[i] = info.get("progress") + info.get("lap")
         
             #acompanhamento do tempo médio de cada volta
             if info.get("lap") > self.volta_anterior[i]:
@@ -48,9 +42,8 @@ class CustomCallback(BaseCallback):
 
             if self.locals["dones"][i]:
                 #acompanhamento do progresso por episódio e por rollout usando média
-                progresso = info.get("progress") + info.get("lap") - self.posicao_inicial[i]
-                self.posicao_inicial[i] = None
-
+                progresso = info.get("progress")
+            
                 if progresso is not None:
                     self.logger.record_mean("progresso/progresso_medio_ep", progresso)
                 

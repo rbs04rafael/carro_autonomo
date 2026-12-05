@@ -13,7 +13,8 @@ class TradutorDeAcao(gym.ActionWrapper):
 
         self.action_space = spaces.Box(low=-1.0, high=1.0, shape=(2,), dtype=np.float32)
     
-    def action(self, act):  
+    def action(self, act):
+        act[0] = np.clip(act[0], -0.5, 0.2)    
         acao_traduzida = {
             'speed': np.array([act[0]],dtype=np.float32),
             'steering': np.array([act[1]], dtype=np.float32)
@@ -38,7 +39,7 @@ class TradutorDeObservacao(gym.ObservationWrapper):
                 shape=(n_setores,),
                 dtype=np.float32
             ),
-            "velocity": copy.deepcopy(env.observation_space.spaces["velocity"]),
+            "velocity": copy.deepcopy(env.observation_space.spaces["velocity"])
             }
             )
 
